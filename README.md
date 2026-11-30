@@ -30,8 +30,9 @@ On a running Plasma 6 session, from the repo root:
 
 This installs the custom Plasma style and Aurorae decoration into
 `~/.local/share`, fetches the `Flatery-Black` icons, sets the cursor, icons,
-application style and global theme, and builds both panels plus the wallpaper
-slideshow (pointing at this repo's `wallpapers/` directory). Pass `--no-panels`
+application style and global theme, matches the **lock screen** wallpaper to the
+same slideshow, and builds both panels plus the wallpaper slideshow (pointing at
+this repo's `wallpapers/` directory). Pass `--no-panels`
 to keep your current panel layout. It only edits your user config and never
 needs root.
 
@@ -57,7 +58,9 @@ To set wallpapers, right click on desktop and select "Configure Desktop and Wall
 Same can be applied to lock screen wallpapers through `Settings/Workspace Behaviour/Screen Locking/Appearance:Configure`.
 
 On Plasma 6, `./scripts/apply-rice.sh` sets this slideshow up for you (random,
-every hour, scaled and cropped), pointing at the repo's `wallpapers/` folder.
+every hour, scaled and cropped), pointing at the repo's `wallpapers/` folder —
+for both the **desktop and the lock screen**, so the lock screen matches the
+rest of the system instead of showing the default Breeze wallpaper.
 
 ## Panels
 
