@@ -95,6 +95,15 @@ apply_live() {
     qd org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 }
 
+setup_lockscreen() {
+    log "Matching the lock screen wallpaper to the desktop slideshow"
+    kw --file kscreenlockerrc --group Greeter --key WallpaperPlugin "org.kde.slideshow"
+    kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.slideshow --group General --key SlidePaths    "$WALLPAPER_DIR"
+    kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.slideshow --group General --key SlideInterval 3600
+    kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.slideshow --group General --key FillMode     2
+    kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.slideshow --group General --key SortingMode  0
+}
+
 setup_panels_and_wallpaper() {
     if ! qd org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print("ok")' >/dev/null 2>&1; then
         warn "plasmashell is not running; skipping panels + wallpaper."
@@ -114,6 +123,7 @@ main() {
     install_icons
     write_appearance
     apply_live
+    setup_lockscreen
     [ "$DO_PANELS" -eq 1 ] && setup_panels_and_wallpaper
     log "Done. If icons or window borders didn't update, log out and back in."
 }
