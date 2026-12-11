@@ -55,6 +55,34 @@ qd() { if command -v qdbus6       >/dev/null 2>&1; then qdbus6 "$@";       else 
 log()  { printf '\033[1;32m==>\033[0m %s\n' "$*"; }
 warn() { printf '\033[1;33m[!]\033[0m %s\n' "$*"; }
 
+resolve_decoration_library() {
+    local plugins=''
+    if command -v qmake6 >/dev/null 2>&1; then plugins="$(qmake6 -query QT_INSTALL_PLUGINS 2>/dev/null || true)"; fi
+    if [[ -n "$plugins" && -f "$plugins/org.kde.kdecoration3/org.kde.kwin.aurorae.v2.so" ]]; then
+        printf '%s\n' org.kde.kwin.aurorae.v2
+    else
+        printf '%s\n' org.kde.kwin.aurorae
+    fi
+}
+
+normalize_icon_fallbacks() {
+    local index="$HOME/.local/share/icons/$ICON_THEME/index.theme"
+    [[ -f "$index" ]] || return 0
+    [[ ! -d /usr/share/icons/gnome && ! -d "$HOME/.local/share/icons/gnome" ]] || return 0
+    command -v kreadconfig6 >/dev/null 2>&1 || return 0
+    local inherits
+    inherits="$(kreadconfig6 --file "$index" --group 'Icon Theme' --key Inherits)"
+    local entries=() selected=() entry
+    IFS=',' read -r -a entries <<< "$inherits"
+    for entry in "${entries[@]}"; do
+        [[ "$entry" == gnome || -z "$entry" ]] || selected+=("$entry")
+    done
+    if [[ "${#selected[@]}" -gt 0 ]]; then
+        local IFS=','
+        kw --file "$index" --group 'Icon Theme' --key Inherits "${selected[*]}"
+    fi
+}
+
 install_themes() {
     log "Installing custom Plasma style -> ~/.local/share/plasma/desktoptheme/$PLASMA_STYLE"
     mkdir -p "$HOME/.local/share/plasma/desktoptheme"
@@ -92,7 +120,7 @@ install_icons() {
 write_appearance() {
     log "Writing appearance settings (plasma style, decoration, cursor, app style, icons, global theme)"
     kw --file plasmarc   --group Theme                   --key name              "$PLASMA_STYLE"
-    kw --file kwinrc     --group org.kde.kdecoration2    --key library           "org.kde.kwin.aurorae"
+    kw --file kwinrc     --group org.kde.kdecoration2    --key library           "$(resolve_decoration_library)"
     kw --file kwinrc     --group org.kde.kdecoration2    --key theme             "__aurorae__svg__$DECORATION"
     kw --file kcminputrc --group Mouse                   --key cursorTheme       "$CURSOR_THEME"
     kw --file kdeglobals --group KDE                     --key widgetStyle       "$APP_STYLE"
@@ -138,6 +166,7 @@ main() {
     fi
     install_themes
     install_icons
+    normalize_icon_fallbacks
     write_appearance
     apply_live
     if [[ "$DO_PANELS" -eq 1 ]]; then setup_panels; fi
