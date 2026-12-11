@@ -206,11 +206,18 @@ For window decorations I also used available theeme and customised it slightly. 
 
 Customised file is in `custom themes` directory and named `Sweet-Dark-transparent-Custom`. Copy it to your `local/share/aurorae/themes` directory and activate in `Settings/Appearance/Window Decorations`.
 
+The installer selects Aurorae v2 when the corresponding plugin is available
+(verified on Plasma 6.8), and falls back to the original library on older
+installations. This preserves the working decoration on current Plasma.
+
 ### Fonts, Icons, Cursors
 
 My fonts are default. Icons are set `Flatery-Black` (you can find it in store,
 or the apply script fetches it from [cbrnix/Flatery](https://github.com/cbrnix/Flatery)).
 And cursors are set to `Adwaita` (shipped with the `adwaita-cursors`/`gnome-themes-extra` package).
+
+When Flatery is installed locally, the installer removes its `gnome` fallback
+if that theme is absent, preserving the existing Breeze/hicolor fallbacks.
 
 ## Colors
 
@@ -225,8 +232,13 @@ yay -S kde-material-you-colors
 ```
 
 Then add the **Material You Colors** widget to a panel (it manages the daemon),
-or run `kde-material-you-colors` once to start it. Automatic color extraction
-from the custom ASCII wallpaper plugin has not been validated.
+or run `kde-material-you-colors` once to start it.
+
+Color extraction from the ASCII wallpaper is now validated on Plasma
+6.8.4/Wayland with the screenshot helper and Material You Colors 2.3.0.
+For a user-local installation, a matching amber preset and a systemd user
+service, follow [the color setup guide](docs/COLORS.md). The service works
+without changing the panel layout.
 
 
 
