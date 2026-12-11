@@ -2,7 +2,8 @@
 
 Validated on Plasma 6.8.4/Wayland with KDE Material You Colors 2.3.0. The
 backend captures the desktop wallpaper through KWin's screenshot API and
-generates `MaterialYouDark`. The supplied configuration keeps the rice's
+generates `MaterialYouDark`. Startup extraction waits 12 seconds for the Black
+Hole birth animation to finish. The supplied configuration keeps the rice's
 Plasma style and Flatery-Black icons. It extracts colors once per wallpaper
 change, avoiding repeated palette changes during the ASCII animation.
 

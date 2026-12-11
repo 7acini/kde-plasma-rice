@@ -46,7 +46,7 @@ needs root.
 Wallpaper build dependencies on Arch: `base-devel`, `cmake`, `git`, `qt6-base`,
 `qt6-declarative` and `kpackage`. Run inside a KDE Plasma session managed by
 `systemd --user`. The first setup downloads a pinned application revision
-(`0b7bf0e`) into `${XDG_CACHE_HOME:-~/.cache}/kde-plasma-rice/ascii-wallpaper`.
+(`48c85c9`) into `${XDG_CACHE_HOME:-~/.cache}/kde-plasma-rice/ascii-wallpaper`.
 It builds C++20 locally and installs the native Plasma package and controller.
 
 To replace only the wallpaper, keeping your themes and panels:
@@ -78,17 +78,18 @@ The script verifies the active plugin on every desktop before reporting success.
 The desktop and lock screen are per-user, but the **login greeter** (where you
 pick the session, language and user at boot) is SDDM, a system service. With no
 config it shows a plain built-in theme that clashes with the rice. To theme it
-to match — Breeze theme, a static amber/white Black Hole frame, Adwaita cursor
+to match — Breeze theme, a pure black login background, Adwaita cursor
 — run (it needs root, and copies the image to a path the `sddm` user can read):
 
 ```sh
-sudo ./scripts/setup-sddm.sh                      # uses assets/black-hole-login.png
+sudo ./scripts/setup-sddm.sh                      # uses assets/login-black.png
 sudo ./scripts/setup-sddm.sh /path/to/background.png # optional custom image
 ```
 
-The greeter uses a still frame because the animated app is a per-user service
-that starts after login. Its default image is [`assets/black-hole-login.png`](assets/black-hole-login.png).
-Reboot to see the login theme. Restarting SDDM closes the current session.
+The greeter stays black because the animated app starts in the user session,
+after successful login. Its default image is [`assets/login-black.png`](assets/login-black.png).
+The full rice setup disables the logo splash so the desktop can form the Black
+Hole from black in about 8 seconds. Reboot or log out to see the full sequence. Restarting SDDM closes the current session.
 
 > Note: without `--no-panels` or `--wallpaper-only`, the script **rebuilds the panels from scratch**,
 > removing any existing panels and their pinned apps. The manual, step-by-step
@@ -133,13 +134,33 @@ The full rice setup configures the lock screen with `assets/black-hole-login.png
 using the native image plugin. `--wallpaper-only` preserves the lock screen;
 `--no-wallpaper` preserves both the desktop and lock-screen backgrounds. The
 image can also be selected manually under **System Settings → Screen Locking
-→ Appearance**. SDDM uses the same still frame by default through `setup-sddm.sh`. The user service animates the desktop
+→ Appearance**. SDDM uses a pure black background through `setup-sddm.sh`;
+the Black Hole forms after login, then continues its normal orbit animation. The user service animates the desktop
 after login; animation on the greeter or lock screen is not implemented.
 
 The original image collection remains in `wallpapers/`, credited to
 [Abyss](https://alphacoders.com/users/profile/283455/Abyss), as an optional
 legacy collection. The setup scripts now select ASCII Wallpaper for the desktop
-and the Black Hole frame for SDDM.
+and a black background for SDDM.
+
+### Black login → Black Hole birth
+
+The startup sequence is: black SDDM background, successful authentication,
+ASCII formation for about 8 seconds, then the existing amber/white Black Hole.
+On logout the controller preserves its wallpaper configuration and original
+restore journal, so the next login can start black instead of flashing the old
+slideshow. An explicit service stop still restores the previous wallpaper.
+A session marker shares the intro clock across monitors and prevents replay
+on service restart. To repeat it on the active desktop:
+
+```sh
+~/.local/lib/ascii-wallpapers/ascii-wallpapers --replay-birth
+```
+
+The Material You preset waits 12 seconds before extracting colors, allowing
+the formation to finish. `birthDuration=0` in the app preferences disables it.
+The greeter configuration, captures on the running desktop and service restart
+were tested; a complete logout/login was not performed during development.
 
 ### Validation
 
