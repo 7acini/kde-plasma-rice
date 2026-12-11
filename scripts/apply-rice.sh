@@ -146,6 +146,11 @@ setup_lockscreen() {
     kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key FillMode 2
 }
 
+setup_login_transition() {
+    log "Keeping the post-login background black until ASCII birth starts"
+    kw --file ksplashrc --group KSplash --key Engine none
+}
+
 setup_panels() {
     if ! qd org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print("ok")' >/dev/null 2>&1; then
         warn "plasmashell is not running; skipping panels."
@@ -173,6 +178,7 @@ main() {
     if [[ "$DO_WALLPAPER" -eq 1 ]]; then
         bash "$REPO_ROOT/scripts/setup-wallpaper.sh"
         setup_lockscreen
+        setup_login_transition
     fi
     log "Done. If icons or window borders didn't update, log out and back in."
 }

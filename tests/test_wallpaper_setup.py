@@ -94,6 +94,7 @@ class WallpaperSetup(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('scene=1', self.config.read_text())
         self.assertIn('palette=1', self.config.read_text())
+        self.assertIn('birthDuration=8', self.config.read_text())
         self.assertTrue(self.state()['active'])
         self.assertTrue(self.state()['enabled'])
         self.assertTrue(any('--install' in call for call in self.state()['calls']))
