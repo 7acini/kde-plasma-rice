@@ -2,26 +2,185 @@
 
 This is step by step guide to my kde plasma rice / customization. This guide is modular and does not require every step to be exactly same, feel free to experiment and mish mash your preferred options, this is possible thanks to KDE's modular and flexible structure.
 
-screenshots:
+## Animated wallpaper
 
-![](/assets/rice1.png "ss")
+The desktop now uses [ASCII Wallpaper](https://github.com/7acini/ascii-wallpaper):
+a real-time Black Hole in amber and white, started automatically with KDE by a
+user service. The app owns the wallpaper lifecycle and restores the previous
+background when stopped.
+
+[![Black Hole in amber and white](https://raw.githubusercontent.com/7acini/ascii-wallpaper/main/docs/media/black-hole.gif)](https://github.com/7acini/ascii-wallpaper/blob/main/docs/media/black-hole.mp4)
+
+Panel/theme reference with the original wallpaper:
+
+![](/assets/rice1.png "Original panel and theme reference")
+
+## Compatibility (latest Arch + Plasma 6)
+
+The original guide below was written for **Plasma 5 on X11**. This fork has been
+updated and verified on a current setup:
+
+- Distribution: Arch Linux (rolling)
+- Desktop Environment: **KDE Plasma 6** (Wayland tested for the animated wallpaper; Plasma/X11 wallpaper integration is unverified)
+- Window Manager: KWin
+
+The vendored custom themes still load on Plasma 6. The only changes needed are
+the CLI tool names (Plasma 6 ships `kwriteconfig6`, `kreadconfig6`, `qdbus6`,
+`plasma-apply-desktoptheme`) and the panel-scripting API (`new Panel()`), all of
+which are handled by the scripts under [`scripts/`](scripts/).
+
+### Quick apply (automated)
+
+On a running Plasma 6 session, from the repo root:
+
+```sh
+./scripts/apply-rice.sh
+```
+
+This installs the custom Plasma style and Aurorae decoration into
+`~/.local/share`, fetches the `Flatery-Black` icons, sets the cursor, icons,
+application style and global theme, builds both panels, installs ASCII
+Wallpaper with its user service and sets a matching static lock-screen image. It only edits your user config and never
+needs root.
+
+Wallpaper build dependencies on Arch: `base-devel`, `cmake`, `git`, `qt6-base`,
+`qt6-declarative` and `kpackage`. Run inside a KDE Plasma session managed by
+`systemd --user`. The first setup downloads a pinned application revision
+(`48c85c9`) into `${XDG_CACHE_HOME:-~/.cache}/kde-plasma-rice/ascii-wallpaper`.
+It builds C++20 locally and installs the native Plasma package and controller.
+
+To replace only the wallpaper, keeping your themes and panels:
+
+```sh
+./scripts/apply-rice.sh --wallpaper-only
+```
+
+To use an existing application checkout (no source download):
+
+```sh
+ASCII_WALLPAPER_SOURCE_DIR="$HOME/Projects/ascii-wallpapers" \
+  ./scripts/apply-rice.sh --wallpaper-only
+# Or invoke the standalone helper:
+./scripts/setup-wallpaper.sh --source "$HOME/Projects/ascii-wallpapers"
+```
+
+Pass `--no-panels` to preserve the panel layout while applying the rest,
+including ASCII Wallpaper. Pass `--no-wallpaper` to preserve the background
+while applying themes and panels. Close any standalone ASCII Wallpaper window
+before setup; a running user service is stopped and started automatically.
+Build errors occur before stopping the running service. Preferences and the
+pre-install desktop/service state are backed up under
+`${XDG_STATE_HOME:-~/.local/state}/kde-plasma-rice/backups/ascii-wallpaper.*`.
+The script verifies the active plugin on every desktop before reporting success.
+
+### Login screen (SDDM)
+
+The desktop and lock screen are per-user, but the **login greeter** (where you
+pick the session, language and user at boot) is SDDM, a system service. With no
+config it shows a plain built-in theme that clashes with the rice. To theme it
+to match — Breeze theme, a pure black login background, Adwaita cursor
+— run (it needs root, and copies the image to a path the `sddm` user can read):
+
+```sh
+sudo ./scripts/setup-sddm.sh                      # uses assets/login-black.png
+sudo ./scripts/setup-sddm.sh /path/to/background.png # optional custom image
+```
+
+The greeter stays black because the animated app starts in the user session,
+after successful login. Its default image is [`assets/login-black.png`](assets/login-black.png).
+The full rice setup disables the logo splash so the desktop can form the Black
+Hole from black in about 8 seconds. Reboot or log out to see the full sequence. Restarting SDDM closes the current session.
+
+> Note: without `--no-panels` or `--wallpaper-only`, the script **rebuilds the panels from scratch**,
+> removing any existing panels and their pinned apps. The manual, step-by-step
+> route below is still fully valid if you prefer to build things by hand.
 
 ## My Setup
 
 - Kernel: 6.6.4
 - Distribution: Arch Linux
 - Resolution: 1920x1080
-- Desktop Environment: KDE Plasma (X11)
+- Desktop Environment: KDE Plasma (X11) — *see the compatibility note above for Plasma 6 / Wayland*
 - Window Manager: KWin
 - GPU: Nvidia GeForce GTX 1660 Ti Mobile
 
 ## Wallpaper
 
-As for wallpapers I found very talanted artist Abyss and used their anime styled landscape wallpaper, [here is link to their page](https://alphacoders.com/users/profile/283455/Abyss). You can find my selection of Abyss's wallpapers in `/wallpapers` directory.
+[ASCII Wallpaper](https://github.com/7acini/ascii-wallpaper) replaces the desktop
+slideshow. On first install the rice selects **Arte do anexo**, with amber and
+white characters, 9 px cells, 1.3× brightness, 0.8× animation speed and a 30 FPS
+limit. Existing app preferences are preserved. Preview and desktop use the
+same scene and renderer, through a native Plasma wallpaper plugin.
 
-To set wallpapers, right click on desktop and select "Configure Desktop and Wallpaper". Select "folder view" for "layout", "wallpaper type" as "slideshow", "positioning" as "scaled and cropped". Set "order" and "change every" options as you like, my preference is random every 1 hour. And then select the folder containing all your wallpapers.
+The application is installed in `~/.local/lib/ascii-wallpapers/` and runs as
+`ascii-wallpapers.service`, without a window. It starts at KDE login, restarts
+on failure and restores the previous background when stopped:
 
-Same can be applied to lock screen wallpapers through `Settings/Workspace Behaviour/Screen Locking/Appearance:Configure`.
+```sh
+systemctl --user status ascii-wallpapers.service
+systemctl --user restart ascii-wallpapers.service
+systemctl --user stop ascii-wallpapers.service
+# Stop now and disable automatic startup:
+systemctl --user disable --now ascii-wallpapers.service
+```
+
+To adjust the scene, stop the service and open
+`~/.local/lib/ascii-wallpapers/ascii-wallpapers`. Change the controls, close
+the window, then start the service with
+`systemctl --user start ascii-wallpapers.service`. Logs are available through
+`journalctl --user -u ascii-wallpapers.service`.
+
+The full rice setup configures the lock screen with `assets/black-hole-login.png`
+using the native image plugin. `--wallpaper-only` preserves the lock screen;
+`--no-wallpaper` preserves both the desktop and lock-screen backgrounds. The
+image can also be selected manually under **System Settings → Screen Locking
+→ Appearance**. SDDM uses a pure black background through `setup-sddm.sh`;
+the Black Hole forms after login, then continues its normal orbit animation. The user service animates the desktop
+after login; animation on the greeter or lock screen is not implemented.
+
+The original image collection remains in `wallpapers/`, credited to
+[Abyss](https://alphacoders.com/users/profile/283455/Abyss), as an optional
+legacy collection. The setup scripts now select ASCII Wallpaper for the desktop
+and a black background for SDDM.
+
+### Black login → Black Hole birth
+
+The startup sequence is: black SDDM background, successful authentication,
+ASCII formation for about 8 seconds, then the existing amber/white Black Hole.
+On logout the controller preserves its wallpaper configuration and original
+restore journal, so the next login can start black instead of flashing the old
+slideshow. An explicit service stop still restores the previous wallpaper.
+A session marker shares the intro clock across monitors and prevents replay
+on service restart. To repeat it on the active desktop:
+
+```sh
+~/.local/lib/ascii-wallpapers/ascii-wallpapers --replay-birth
+```
+
+The Material You preset waits 12 seconds before extracting colors, allowing
+the formation to finish. `birthDuration=0` in the app preferences disables it.
+The greeter configuration, captures on the running desktop and service restart
+were tested; a complete logout/login was not performed during development.
+
+### Validation
+
+```sh
+bash -n scripts/apply-rice.sh scripts/setup-wallpaper.sh scripts/setup-sddm.sh
+python3 -m unittest discover -s tests -v
+```
+
+The isolated tests cover first install, upgrades, preference preservation,
+build/plugin failures, service-state recovery and the wallpaper-only entry point.
+The wallpaper integration is separate from `setup-panels.js`, so rebuilding
+panels does not replace the active background.
+
+Validated on Arch Linux with KDE Plasma 6/Wayland: local-source setup and a
+fresh download/build of the pinned revision both activated the wallpaper on
+all desktops, preserving panel IDs/positions/heights, app preferences and the
+original desktop restoration record. The application CTest suite also passed.
+The panel JavaScript was evaluated with a stub Plasma API. The SDDM script was
+syntax-checked; the system greeter was not restarted or reconfigured during
+these tests.
 
 ## Panels
 
@@ -36,6 +195,11 @@ For dock or panel at the bottom add new empty panel and them move it to the bott
 ![](/assets/dock.png "dock")
 
 Don't worry if your panels are not rounded and not transparent, we will set this parameters in another sections.
+
+On Plasma 6 this whole panel layout is reproduced automatically by
+[`scripts/setup-panels.js`](scripts/setup-panels.js) (invoked by `apply-rice.sh`):
+a floating 30px top bar with launcher, global menu, clock, pager and system tray,
+and a floating 60px auto-hiding bottom dock with an icons-only task manager.
 
 ## Themes and adjustments
 
@@ -63,15 +227,39 @@ For window decorations I also used available theeme and customised it slightly. 
 
 Customised file is in `custom themes` directory and named `Sweet-Dark-transparent-Custom`. Copy it to your `local/share/aurorae/themes` directory and activate in `Settings/Appearance/Window Decorations`.
 
+The installer selects Aurorae v2 when the corresponding plugin is available
+(verified on Plasma 6.8), and falls back to the original library on older
+installations. This preserves the working decoration on current Plasma.
+
 ### Fonts, Icons, Cursors
 
-My fonts are default. Icons are set `Flatery-Black` (you can find it in store). And cursors are set to `Adwaita`.
+My fonts are default. Icons are set `Flatery-Black` (you can find it in store,
+or the apply script fetches it from [cbrnix/Flatery](https://github.com/cbrnix/Flatery)).
+And cursors are set to `Adwaita` (shipped with the `adwaita-cursors`/`gnome-themes-extra` package).
+
+When Flatery is installed locally, the installer removes its `gnome` fallback
+if that theme is absent, preserving the existing Breeze/hicolor fallbacks.
 
 ## Colors
 
 As you can see I have not mentioned `Colors` in `Theme` section. It is because I use different approach to set colors, and this approach achieves dinamic color schemes depending on your wallpaper. Getting your color scheme from wallpaper makes your desktop look feel complete.
 
 luisbocanegra's github project named `kde-material-you-colors` helps us achieve this functionality. [here is link to project's github page](https://github.com/luisbocanegra/kde-material-you-colors.git). I will not mention how to install this widget as it is explained clearly in project's github page.
+
+On a current Arch system the easiest install is the AUR package (Plasma 6 build):
+
+```sh
+yay -S kde-material-you-colors
+```
+
+Then add the **Material You Colors** widget to a panel (it manages the daemon),
+or run `kde-material-you-colors` once to start it.
+
+Color extraction from the ASCII wallpaper is now validated on Plasma
+6.8.4/Wayland with the screenshot helper and Material You Colors 2.3.0.
+For a user-local installation, a matching amber preset and a systemd user
+service, follow [the color setup guide](docs/COLORS.md). The service works
+without changing the panel layout.
 
 
 

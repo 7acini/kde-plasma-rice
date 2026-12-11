@@ -1,0 +1,15 @@
+[Unit]
+Description=Material You colors for the KDE rice
+After=plasma-plasmashell.service ascii-wallpapers.service
+Wants=ascii-wallpapers.service
+PartOf=graphical-session.target
+
+[Service]
+Type=simple
+Environment=PATH=%h/.local/bin:/usr/local/bin:/usr/bin
+ExecStart=%h/.local/bin/kde-material-you-colors
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=plasma-workspace.target
