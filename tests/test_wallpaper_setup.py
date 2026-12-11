@@ -94,6 +94,7 @@ class WallpaperSetup(unittest.TestCase):
         self.assertEqual(result.returncode, 0, result.stderr)
         self.assertIn('scene=1', self.config.read_text())
         self.assertIn('palette=1', self.config.read_text())
+        self.assertIn('birthDuration=8', self.config.read_text())
         self.assertTrue(self.state()['active'])
         self.assertTrue(self.state()['enabled'])
         self.assertTrue(any('--install' in call for call in self.state()['calls']))
@@ -164,6 +165,25 @@ class WallpaperSetup(unittest.TestCase):
         self.assertTrue(any(call[-3:] == ['--key', 'WallpaperPlugin', 'org.kde.image'] for call in calls))
         self.assertTrue(any(call[-2:] == ['Image', f'file://{self.rice}/assets/black-hole-login.png'] for call in calls))
         self.assertFalse(any('org.kde.slideshow' in call for call in calls))
+
+    def test_aurorae_library_matches_available_plugin(self):
+        source = (REPO / 'scripts/apply-rice.sh').read_text()
+        function = re.search(r'^resolve_decoration_library\(\) \{.*?^\}', source, re.M | re.S)
+        self.assertIsNotNone(function)
+        plugins = self.root / 'qt-plugins/org.kde.kdecoration3'
+        plugins.mkdir(parents=True)
+        qmake = self.bin / 'qmake6'
+        qmake.write_text('#!/bin/sh\nprintf "%s\\n" "$MOCK_PLUGINS"\n')
+        qmake.chmod(0o755)
+        env = dict(self.env, MOCK_PLUGINS=str(plugins.parent))
+        plugin = plugins / 'org.kde.kwin.aurorae.v2.so'
+        for available, expected in [(True, 'org.kde.kwin.aurorae.v2'), (False, 'org.kde.kwin.aurorae')]:
+            if available: plugin.touch()
+            else: plugin.unlink()
+            result = subprocess.run(['bash', '-e', '-c', function.group() + '\nresolve_decoration_library'],
+                                    env=env, capture_output=True, text=True)
+            self.assertEqual(result.returncode, 0, result.stderr)
+            self.assertEqual(result.stdout.strip(), expected)
 
 
 if __name__ == '__main__':

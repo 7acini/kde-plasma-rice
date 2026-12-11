@@ -4,7 +4,7 @@ set -euo pipefail
 
 REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SOURCE_DIR="${ASCII_WALLPAPER_SOURCE_DIR:-}"
-REVISION="0b7bf0e5d947bb6b7ff8b20d5aafca771bf22055"
+REVISION="48c85c95f28d1d4e82c4336c1c5caf5a113d47bf"
 SOURCE_URL="https://github.com/7acini/ascii-wallpaper.git"
 CACHE_DIR="${XDG_CACHE_HOME:-$HOME/.cache}/kde-plasma-rice"
 SERVICE="ascii-wallpapers.service"
@@ -88,7 +88,7 @@ rollback() {
 trap rollback ERR
 if [[ "$SERVICE_WAS_ACTIVE" -eq 1 ]]; then systemctl --user stop "$SERVICE"; fi
 
-if kpackagetool6 --type Plasma/Wallpaper --show org.ascii.blackhole.art >/dev/null 2>&1; then
+if kpackagetool6 --type Plasma/Wallpaper --show org.ascii.blackhole.genesis >/dev/null 2>&1; then
     kpackagetool6 --type Plasma/Wallpaper --upgrade "$BUILD_DIR/plasma"
 else
     kpackagetool6 --type Plasma/Wallpaper --install "$BUILD_DIR/plasma"
@@ -99,6 +99,7 @@ if [[ ! -e "$CONFIG_FILE" ]]; then
     mkdir -p "$CONFIG_ROOT"
     cat > "$CONFIG_FILE" <<'EOF'
 [General]
+birthDuration=8
 brightness=1.3
 characterSize=9
 fps=30
@@ -113,7 +114,7 @@ bash "$SOURCE_DIR/scripts/install-user-service.sh" "$BUILD_DIR/ascii-wallpapers"
 confirmed=0
 for ((attempt=0;attempt<40;attempt++)); do
     if systemctl --user is-active --quiet "$SERVICE" && \
-        [[ "$("${qd[@]}" 'print(desktops().length>0 && desktops().every(d=>d.wallpaperPlugin==="org.ascii.blackhole.art"))')" == "true" ]]; then
+        [[ "$("${qd[@]}" 'print(desktops().length>0 && desktops().every(d=>d.wallpaperPlugin==="org.ascii.blackhole.genesis"))')" == "true" ]]; then
         confirmed=1
         break
     fi
