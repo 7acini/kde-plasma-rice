@@ -39,8 +39,8 @@ On a running Plasma 6 session, from the repo root:
 
 This installs the custom Plasma style and Aurorae decoration into
 `~/.local/share`, fetches the `Flatery-Black` icons, sets the cursor, icons,
-application style and global theme, builds both panels, and installs ASCII
-Wallpaper with its user service. It only edits your user config and never
+application style and global theme, builds both panels, installs ASCII
+Wallpaper with its user service and sets a matching static lock-screen image. It only edits your user config and never
 needs root.
 
 Wallpaper build dependencies on Arch: `base-devel`, `cmake`, `git`, `qt6-base`,
@@ -129,9 +129,11 @@ the window, then start the service with
 `systemctl --user start ascii-wallpapers.service`. Logs are available through
 `journalctl --user -u ascii-wallpapers.service`.
 
-The lock screen can use `assets/black-hole-login.png`, selected manually under
-**System Settings → Screen Locking → Appearance**. SDDM uses the same still
-frame by default through `setup-sddm.sh`. The user service animates the desktop
+The full rice setup configures the lock screen with `assets/black-hole-login.png`
+using the native image plugin. `--wallpaper-only` preserves the lock screen;
+`--no-wallpaper` preserves both the desktop and lock-screen backgrounds. The
+image can also be selected manually under **System Settings → Screen Locking
+→ Appearance**. SDDM uses the same still frame by default through `setup-sddm.sh`. The user service animates the desktop
 after login; animation on the greeter or lock screen is not implemented.
 
 The original image collection remains in `wallpapers/`, credited to

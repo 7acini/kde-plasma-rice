@@ -111,6 +111,13 @@ apply_live() {
     qd org.kde.KWin /KWin reconfigure >/dev/null 2>&1 || true
 }
 
+setup_lockscreen() {
+    log "Matching the lock screen to the ASCII Black Hole frame"
+    kw --file kscreenlockerrc --group Greeter --key WallpaperPlugin "org.kde.image"
+    kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key Image "file://$REPO_ROOT/assets/black-hole-login.png"
+    kw --file kscreenlockerrc --group Greeter --group Wallpaper --group org.kde.image --group General --key FillMode 2
+}
+
 setup_panels() {
     if ! qd org.kde.plasmashell /PlasmaShell org.kde.PlasmaShell.evaluateScript 'print("ok")' >/dev/null 2>&1; then
         warn "plasmashell is not running; skipping panels."
@@ -134,7 +141,10 @@ main() {
     write_appearance
     apply_live
     if [[ "$DO_PANELS" -eq 1 ]]; then setup_panels; fi
-    if [[ "$DO_WALLPAPER" -eq 1 ]]; then bash "$REPO_ROOT/scripts/setup-wallpaper.sh"; fi
+    if [[ "$DO_WALLPAPER" -eq 1 ]]; then
+        bash "$REPO_ROOT/scripts/setup-wallpaper.sh"
+        setup_lockscreen
+    fi
     log "Done. If icons or window borders didn't update, log out and back in."
 }
 

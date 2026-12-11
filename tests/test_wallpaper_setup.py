@@ -1,6 +1,7 @@
 """Run without touching the real desktop: python3 -m unittest discover -s tests -v."""
 import json
 import os
+import re
 from pathlib import Path
 import shutil
 import subprocess
@@ -55,7 +56,7 @@ class WallpaperSetup(unittest.TestCase):
         self.root = Path(self.tmp.name)
         self.bin = self.root / 'bin'
         self.bin.mkdir()
-        for name in ('cmake', 'c++', 'systemctl', 'systemd-analyze', 'kpackagetool6', 'qdbus6'):
+        for name in ('cmake', 'c++', 'systemctl', 'systemd-analyze', 'kpackagetool6', 'qdbus6', 'kwriteconfig6'):
             executable = self.bin / name
             executable.write_text(f'#!{sys.executable}\n' + MOCK)
             executable.chmod(0o755)
@@ -150,6 +151,19 @@ class WallpaperSetup(unittest.TestCase):
         self.assertNotIn('wallpaperPlugin', (REPO / 'scripts/setup-panels.js').read_text())
         self.assertNotIn('SlidePaths', (REPO / 'scripts/setup-panels.js').read_text())
         self.assertTrue((REPO / 'assets/black-hole-login.png').is_file())
+
+    def test_lock_screen_uses_static_ascii_frame(self):
+        source = (REPO / 'scripts/apply-rice.sh').read_text()
+        function = re.search(r'^setup_lockscreen\(\) \{.*?^\}', source, re.M | re.S)
+        self.assertIsNotNone(function)
+        script = 'log(){ :; }; kw(){ kwriteconfig6 "$@"; };\n' + function.group() + '\nsetup_lockscreen'
+        result = subprocess.run(['bash', '-e', '-c', script], env=dict(self.env, REPO_ROOT=str(self.rice)),
+                                capture_output=True, text=True)
+        self.assertEqual(result.returncode, 0, result.stderr)
+        calls = self.state()['calls']
+        self.assertTrue(any(call[-3:] == ['--key', 'WallpaperPlugin', 'org.kde.image'] for call in calls))
+        self.assertTrue(any(call[-2:] == ['Image', f'file://{self.rice}/assets/black-hole-login.png'] for call in calls))
+        self.assertFalse(any('org.kde.slideshow' in call for call in calls))
 
 
 if __name__ == '__main__':
